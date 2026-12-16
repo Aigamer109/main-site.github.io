@@ -25,12 +25,27 @@ TU8: <input type="file" id="tu8" accept="*/*"><br><br>
 <progress id="progressBar" value="0" max="100"></progress>
 
 <script>
+// Register Service Worker using relative path './sw.js' so root & repo subfolders both work
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('https://github.com/Aigamer109/main-site.github.io/blob/main/sw.js');
+    navigator.serviceWorker.register('./sw.js').then((reg) => {
+        if (!navigator.serviceWorker.controller) {
+            reg.addEventListener('updatefound', () => {
+                const newWorker = reg.installing;
+                newWorker.addEventListener('statechange', () => {
+                    if (newWorker.state === 'activated' && !navigator.serviceWorker.controller) {
+                        location.reload();
+                    }
+                });
+            });
+        }
+    }).catch((err) => {
+        document.getElementById("status").innerText = "Service Worker Error: " + err.message;
+    });
 }
 
 document.getElementById("loadBtn").onclick = loadGTA4;
 
+// Download a URL with real-time progress
 async function fetchWithProgress(url, label, statusEl, progressEl) {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
@@ -83,12 +98,12 @@ async function loadGTA4() {
     loadBtn.disabled = true;
 
     try {
-        // 1. Link ISO and TU8 directly from disk
+        // 1. Link ISO and TU8 directly from disk (avoids browser 2GB-4GB RAM limit)
         status.innerText = "Linking ISO and TU8 files…";
         const isoURL = URL.createObjectURL(isoInput.files[0]);
         const tu8URL = URL.createObjectURL(tu8Input.files[0]);
 
-        // 2. Download full ZIP URL with progress
+        // 2. Download ZIP with progress
         const zipUrl = "https://file.garden/agUBhXdihS-fSIhX/gta4-web-v0.1.9.zip";
         const blob = await fetchWithProgress(zipUrl, "Downloading GTA4 Web ZIP", status, progressBar);
         
@@ -96,13 +111,12 @@ async function loadGTA4() {
         progressBar.removeAttribute("value");
         const zip = await JSZip.loadAsync(blob);
 
-        // 3. Automatically find where index.html lives inside the ZIP
+        // 3. Automatically find index.html inside the ZIP
         let indexEntry = null;
         let basePrefix = "";
 
         zip.forEach((relativePath, file) => {
             if (!file.dir && relativePath.endsWith("index.html")) {
-                // Pick the shortest path if multiple index.html files exist
                 if (!indexEntry || relativePath.length < indexEntry.name.length) {
                     indexEntry = file;
                     basePrefix = relativePath.slice(0, -"index.html".length);
@@ -154,10 +168,26 @@ async function loadGTA4() {
         status.innerText = "Launching GTA IV Web…";
         progressBar.style.display = "none";
 
-        const tab = window.open();
+        // Ensure Service Worker is active and controlling this page
+        if (!navigator.serviceWorker.controller) {
+            status.innerText = "Activating Cross-Origin Isolation—reloading page once…";
+            location.reload();
+            return;
+        }
+
+        // Send patched HTML to sw.js
+        await new Promise((resolve) => {
+            const channel = new MessageChannel();
+            channel.port1.onmessage = resolve;
+            navigator.serviceWorker.controller.postMessage(
+                { type: "SET_HTML", html: patched },
+                [channel.port2]
+            );
+        });
+
+        // Open ./play so sw.js serves it with COOP/COEP headers
+        const tab = window.open("./play", "_blank");
         if (tab) {
-            tab.document.write(patched);
-            tab.document.close();
             status.innerText = "GTA IV Web launched in a new tab. (Keep this tab open so the game can read your files!)";
         } else {
             status.innerText = "Pop-up blocked! Please allow pop-ups for this site and try again.";
