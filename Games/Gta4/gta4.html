@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>GTA IV Web Loader</title>
+    <script src="/scripts/jszip.min.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; }
+        #status { margin-top: 20px; white-space: pre-line; }
+    </style>
+</head>
+<body>
+
+<h2>GTA IV Web Loader</h2>
+
+<p>Select your <b>GTA IV Xbox 360 ISO</b> and <b>Title Update 8</b> file.</p>
+
+ISO: <input type="file" id="iso" accept=".iso"><br><br>
+TU8: <input type="file" id="tu8" accept="*/*"><br><br>
+
+<button id="loadBtn">Load GTA4 Web</button>
+
+<div id="status"></div>
+
+<script>
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js');
+}
+
+document.getElementById("loadBtn").onclick = loadGTA4;
+
+async function loadGTA4() {
+    const status = document.getElementById("status");
+
+    const isoInput = document.getElementById("iso");
+    const tu8Input = document.getElementById("tu8");
+
+    if (!isoInput.files.length || !tu8Input.files.length) {
+        status.innerText = "Please upload BOTH the ISO and TU8 file.";
+        return;
+    }
+
+    status.innerText = "Reading ISO and TU8…";
+
+    // Read ISO
+    const isoBuffer = await isoInput.files[0].arrayBuffer();
+    const isoBlob = new Blob([isoBuffer], { type: "application/octet-stream" });
+    const isoURL = URL.createObjectURL(isoBlob);
+
+    // Read TU8
+    const tu8Buffer = await tu8Input.files[0].arrayBuffer();
+    const tu8Blob = new Blob([tu8Buffer], { type: "application/octet-stream" });
+    const tu8URL = URL.createObjectURL(tu8Blob);
+
+    status.innerText = "Downloading GTA4 Web ZIP…";
+
+    const zipUrl = "https://file.garden/agUBhXdihS-fSIhX/gta4-web-v0.1.9.zip";
+    const response = await fetch(zipUrl);
+    const blob = await response.blob();
+    const zip = await JSZip.loadAsync(blob);
+
+    status.innerText = "Extracting web/ folder…";
+
+    const virtualPaths = {};
+    const folder = zip.folder("gta4-web-v0.1.9/web");
+
+    const files = [];
+    folder.forEach((path, file) => files.push({ path, file }));
+
+    for (const entry of files) {
+        const data = await entry.file.async("uint8array");
+        const mime = getMime(entry.path);
+        const url = URL.createObjectURL(new Blob([data], { type: mime }));
+        virtualPaths[entry.path] = url;
+    }
+
+    // Inject ISO + TU8 into virtual filesystem
+    virtualPaths["game-files/gta4.iso"] = isoURL;
+    virtualPaths["game-files/TU_1A581VI_000000K000000.0000000000205"] = tu8URL;
+
+    status.innerText = "Patching index.html…";
+
+    let indexHtml = await folder.file("index.html").async("string");
+    let patched = indexHtml;
+
+    for (const key in virtualPaths) {
+        const safeKey = key.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        patched = patched.replace(new RegExp(safeKey, "g"), virtualPaths[key]);
+    }
+
+    status.innerText = "Launching GTA IV Web…";
+
+    const tab = window.open();
+    tab.document.write(patched);
+    tab.document.close();
+
+    status.innerText = "GTA IV Web launched in a new tab.";
+}
+
+function getMime(path) {
+    if (path.endsWith(".js")) return "application/javascript";
+    if (path.endsWith(".wasm")) return "application/wasm";
+    if (path.endsWith(".html")) return "text/html";
+    if (path.endsWith(".css")) return "text/css";
+    if (path.endsWith(".json")) return "application/json";
+    if (path.endsWith(".png")) return "image/png";
+    if (path.endsWith(".jpg") || path.endsWith(".jpeg")) return "image/jpeg";
+    return "application/octet-stream";
+}
+</script>
+
+</body>
+</html>
