@@ -2,7 +2,7 @@
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>GTA IV Web Loader v2</title>
+    <title>GTA IV Web Loader</title>
     <script src="/scripts/jszip.min.js"></script>
     <style>
         body { font-family: sans-serif; padding: 20px; }
@@ -30,35 +30,6 @@ if ('serviceWorker' in navigator) {
 }
 
 document.getElementById("loadBtn").onclick = loadGTA4;
-
-// Helper function to read a File with real-time progress events
-function readFileWithProgress(file, label, statusEl, progressEl) {
-    return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        progressEl.style.display = "block";
-        progressEl.value = 0;
-
-        reader.onprogress = (event) => {
-            if (event.lengthComputable) {
-                const percent = Math.round((event.loaded / event.total) * 100);
-                const loadedMB = (event.loaded / (1024 * 1024)).toFixed(1);
-                const totalMB = (event.total / (1024 * 1024)).toFixed(1);
-                
-                progressEl.value = percent;
-                statusEl.innerText = `Reading ${label}: ${percent}% (${loadedMB} MB / ${totalMB} MB)`;
-            }
-        };
-
-        reader.onload = () => {
-            progressEl.value = 100;
-            resolve(reader.result);
-        };
-
-        reader.onerror = () => reject(reader.error);
-
-        reader.readAsArrayBuffer(file);
-    });
-}
 
 // Helper function to download a URL with real-time progress
 async function fetchWithProgress(url, label, statusEl, progressEl) {
@@ -89,7 +60,7 @@ async function fetchWithProgress(url, label, statusEl, progressEl) {
             progressEl.value = percent;
             statusEl.innerText = `${label}: ${percent}% (${loadedMB} MB / ${totalMB} MB)`;
         } else {
-            progressEl.removeAttribute("value"); // Indeterminate bar if server doesn't send file size
+            progressEl.removeAttribute("value");
             statusEl.innerText = `${label}: ${loadedMB} MB downloaded…`;
         }
     }
@@ -113,17 +84,12 @@ async function loadGTA4() {
     loadBtn.disabled = true;
 
     try {
-        // 1. Read ISO with progress
-        const isoBuffer = await readFileWithProgress(isoInput.files[0], "ISO", status, progressBar);
-        const isoBlob = new Blob([isoBuffer], { type: "application/octet-stream" });
-        const isoURL = URL.createObjectURL(isoBlob);
+        // 1. Create direct disk-backed Blob URLs (avoids Chrome's ~2GB-4GB RAM limit)
+        status.innerText = "Linking ISO and TU8 files…";
+        const isoURL = URL.createObjectURL(isoInput.files[0]);
+        const tu8URL = URL.createObjectURL(tu8Input.files[0]);
 
-        // 2. Read TU8 with progress
-        const tu8Buffer = await readFileWithProgress(tu8Input.files[0], "TU8", status, progressBar);
-        const tu8Blob = new Blob([tu8Buffer], { type: "application/octet-stream" });
-        const tu8URL = URL.createObjectURL(tu8Blob);
-
-        // 3. Download ZIP with progress
+        // 2. Download ZIP with progress
         const zipUrl = "https://file.garden/agUBhXdihS-fSIhX/gta4-web-v0.1.9.zip";
         const blob = await fetchWithProgress(zipUrl, "Downloading GTA4 Web ZIP", status, progressBar);
         
@@ -131,7 +97,7 @@ async function loadGTA4() {
         progressBar.removeAttribute("value");
         const zip = await JSZip.loadAsync(blob);
 
-        // 4. Extract files with progress
+        // 3. Extract files with progress
         const virtualPaths = {};
         const folder = zip.folder("gta4-web-v0.1.9/web");
 
@@ -173,7 +139,7 @@ async function loadGTA4() {
         if (tab) {
             tab.document.write(patched);
             tab.document.close();
-            status.innerText = "GTA IV Web launched in a new tab.";
+            status.innerText = "GTA IV Web launched in a new tab. (Keep this tab open so the game can read your files!)";
         } else {
             status.innerText = "Pop-up blocked! Please allow pop-ups for this site and try again.";
         }
