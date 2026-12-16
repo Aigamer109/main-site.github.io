@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=700">
+    <title>HomePage</title>
+  </head>
+  
+  <style>
+  body {
+    background-color: #F0EAD6;
+    width: 700px;
+    margin: 0 auto;
+    }
+  button {
+    width: 380px;
+    height: 55px;
+    font-size: 35px;
+    }
+  </style>
+  
+  <body>
+  <div>
+  <h1 style="font-size: 70px; position: fixed; top: -45px; left: 50%; transform: translateX(-50%);"><b>HomePage</b></h1>
+  <h1 id="clock">clock loading...</h1>
+  </div>
+  <hr>
+  <div>
+  <h1>Games:</h1>
+  <a href="/Games/gta3.html"><button><b>Gta3 wasm version</b></button></a>
+  </div>
+  <hr>
+  <div>
+  <h1>Extra web apps/things:</h1>
+  </div>
+  <hr>
+  <div>
+  <h1>random extras and links:</h1>
+  <a href="https://aigamer109.straw.page"><button><b>My StrawPage &lt;3</b></button></a>
+  </div>
+  </body>
+  
+  <script>
+const clockdis = document.getElementById("clock");
+
+function updateClock() {
+  const now = new Date(); 
+  const hours = String(now.getHours()).padStart(2, "0");
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const seconds = String(now.getSeconds()).padStart(2, "0");
+  const time = `${hours}:${minutes}:${seconds}`;
+
+  clockdis.textContent = time; 
+}
+
+setInterval(updateClock, 1000);
+  </script>
+</html>
