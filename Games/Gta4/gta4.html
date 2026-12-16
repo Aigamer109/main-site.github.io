@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <title>GTA IV Web Loader</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.2/jszip.min.js " crossorigin="anonymous"></script>
     <style>
         body { font-family: sans-serif; padding: 20px; }
         #status { margin-top: 20px; white-space: pre-line; font-weight: bold; }
@@ -25,9 +25,9 @@ TU8: <input type="file" id="tu8" accept="*/*"><br><br>
 <progress id="progressBar" value="0" max="100"></progress>
 
 <script>
-// Register Service Worker using relative path './sw.js' so root & repo subfolders both work
+// Register root /sw.js (controls the entire domain, including /Games/Gta4/)
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('https://github.com/Aigamer109/main-site.github.io/blob/main/sw.js').then((reg) => {
+    navigator.serviceWorker.register('/sw.js').then((reg) => {
         if (!navigator.serviceWorker.controller) {
             reg.addEventListener('updatefound', () => {
                 const newWorker = reg.installing;
@@ -175,7 +175,7 @@ async function loadGTA4() {
             return;
         }
 
-        // Send patched HTML to sw.js
+        // Send patched HTML to /sw.js
         await new Promise((resolve) => {
             const channel = new MessageChannel();
             channel.port1.onmessage = resolve;
@@ -185,7 +185,7 @@ async function loadGTA4() {
             );
         });
 
-        // Open ./play so sw.js serves it with COOP/COEP headers
+        // Open /Games/Gta4/play so /sw.js serves it with COOP/COEP headers
         const tab = window.open("./play", "_blank");
         if (tab) {
             status.innerText = "GTA IV Web launched in a new tab. (Keep this tab open so the game can read your files!)";
