@@ -27,7 +27,7 @@ TU8: <input type="file" id="tu8" accept="*/*"><br><br>
 <script>
 // Register Service Worker using relative path './sw.js' so root & repo subfolders both work
 if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
+    navigator.serviceWorker.register('https://github.com/Aigamer109/main-site.github.io/blob/main/sw.js').then((reg) => {
         if (!navigator.serviceWorker.controller) {
             reg.addEventListener('updatefound', () => {
                 const newWorker = reg.installing;
