@@ -1,6 +1,6 @@
 let patchedHtml = null;
 
-// Receive the patched HTML from the loader page
+// Receive the patched HTML from the loader pagen
 self.addEventListener("message", (event) => {
     if (event.data && event.data.type === "SET_HTML") {
         patchedHtml = event.data.html;
